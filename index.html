@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Serial Experiments Lain — Layer 01</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#000;color:#bbb;font-family:"Courier New",monospace;height:100vh;overflow:hidden;display:flex;justify-content:center;align-items:center}
+  
+  /* Efek TV tabung */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:10;
+    background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.9) 100%);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:11;opacity:.12;
+    background:repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px);
+  }
+  #scan{
+    position:fixed;left:0;width:100%;height:80px;top:-80px;z-index:12;pointer-events:none;
+    background:linear-gradient(to bottom, transparent, rgba(255,255,255,.06), transparent);
+    animation:jalan 7s linear infinite;
+  }
+  @keyframes jalan{to{transform:translateY(120vh)}}
+
+  #startBtn{
+    background:transparent;color:#888;border:1px solid #333;padding:14px 38px;
+    letter-spacing:6px;font-family:"Courier New",monospace;cursor:pointer;font-size:13px;z-index:20;
+  }
+  #startBtn:hover{color:#fff;border-color:#666}
+
+  #wired{display:none;width:90%;max-width:640px;text-align:center;z-index:5}
+  #layer{font-size:11px;letter-spacing:3px;color:#555;margin-bottom:40px;text-align:left}
+  #teks{font-size:17px;line-height:2;letter-spacing:2px;min-height:260px;white-space:pre-line;color:#aaa}
+  #judul{
+    margin-top:50px;font-size:15px;letter-spacing:8px;color:#444;
+    opacity:0;transition:opacity 2s;
+  }
+  .glitch{
+    animation:geser .1s infinite;color:#e8e8e8 !important;
+    text-shadow:3px 0 #ff0033,-3px 0 #00ddee;
+  }
+  @keyframes geser{
+    0%{transform:translate(4px,0)}
+    33%{transform:translate(-4px,2px)}
+    66%{transform:translate(2px,-2px)}
+    100%{transform:translate(-2px,0)}
+  }
+  .flicker{animation:flicker 5s infinite}
+  @keyframes flicker{
+    0%,100%{opacity:1} 91%{opacity:1} 92%{opacity:.2} 93%{opacity:1}
+    95%{opacity:.4} 96%{opacity:1} 98%{opacity:.6} 99%{opacity:1}
+  }
+</style>
+</head>
+<body>
+<div id="scan"></div>
+<button id="startBtn">START</button>
+
+<div id="wired" class="flicker">
+  <div id="layer">LAYER 01 : WEIRD</div>
+  <div id="teks"></div>
+  <div id="judul">SERIAL EXPERIMENTS LAIN</div>
+</div>
+
+<script>
+const btn=document.getElementById("startBtn");
+const wired=document.getElementById("wired");
+const teksEl=document.getElementById("teks");
+const judul=document.getElementById("judul");
+
+function mulaiSuara(){
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  // Dengung rendah 55Hz khas Wired
+  const osc=ctx.createOscillator(); osc.type="sine"; osc.frequency.value=55;
+  const g=ctx.createGain(); g.gain.value=0.035;
+  osc.connect(g).connect(ctx.destination); osc.start();
+  // Harmoni pelan di atasnya
+  const osc2=ctx.createOscillator(); osc2.type="sine"; osc2.frequency.value=110;
+  const g2=ctx.createGain(); g2.gain.value=0.012;
+  osc2.connect(g2).connect(ctx.destination); osc2.start();
+  // Static TV
+  const buf=ctx.createBuffer(1,2*ctx.sampleRate,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const noise=ctx.createBufferSource(); noise.buffer=buf; noise.loop=true;
+  const f=ctx.createBiquadFilter(); f.type="lowpass"; f.frequency.value=600;
+  const ng=ctx.createGain(); ng.gain.value=0.012;
+  noise.connect(f).connect(ng).connect(ctx.destination); noise.start();
+}
+
+// Teks persis kayak pembuka episode
+const kalimat=[
+  "present day,",
+  "present time",
+  "",
+  "ha ha ha ha ha...",
+  "",
+  "you are not here.",
+  "",
+  "you are not yourself.",
+  "",
+  "the wired is everywhere.",
+  "can you hear it?",
+  "",
+  "close your eyes.",
+  "open your eyes.",
+  "who are you talking to?"
+];
+
+btn.onclick=()=>{
+  btn.style.display="none";
+  wired.style.display="block";
+  mulaiSuara();
+
+  kalimat.forEach((baris,i)=>{
+    setTimeout(()=>{ teksEl.innerText+=baris+"\n"; }, i*2400);
+  });
+
+  // Judul muncul paling akhir, pelan banget
+  setTimeout(()=>{ judul.style.opacity="1"; }, kalimat.length*2400+1500);
+
+  // Glitch tiba-tiba, nggak teratur
+  setInterval(()=>{
+    if(Math.random()>0.5){
+      teksEl.classList.add("glitch");
+      setTimeout(()=>teksEl.classList.remove("glitch"),150);
+    }
+  },2800);
+
+  // Huruf rusak jadi simbol sebentar
+  setInterval(()=>{
+    const asli=teksEl.innerText;
+    if(asli.length>10 && Math.random()>0.65){
+      const sim="!@#$%^&*()_+-=[]{}|;:,.<>?/\\";
+      let r=asli.split("");
+      for(let k=0;k<6;k++){
+        const idx=Math.floor(Math.random()*r.length);
+        r[idx]=sim[Math.floor(Math.random()*sim.length)];
+      }
+      teksEl.innerText=r.join("");
+      setTimeout(()=>{teksEl.innerText=asli;},130);
+    }
+  },2000);
+};
+</script>
+</body>
+  </html>
